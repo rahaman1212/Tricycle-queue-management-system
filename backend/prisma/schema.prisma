@@ -1,0 +1,168 @@
+// Yellow-Yellow Digital Transport Terminal Queue Management System
+// Prisma schema. SQLite is used for zero-config local development.
+// To switch to PostgreSQL: change provider to "postgresql" and update DATABASE_URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  fullName     String
+  email        String?  @unique
+  phoneNumber  String   @unique
+  passwordHash String
+  role         String   @default("DRIVER") // DRIVER | ADMIN | SUPER_ADMIN
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  driver        Driver?
+  administrator Administrator?
+  notifications Notification[]
+  mfaSetting    MFASetting?
+}
+
+model Driver {
+  id                        String     @id @default(cuid())
+  userId                    String     @unique
+  driverIdNumber            String     @unique
+  vehicleNumber             String?
+  vehicleRegistrationNumber String?    @unique
+  vehicleColour             String?
+  vehicleType               String?
+  identityVerified          Boolean    @default(false)
+  terminalId                String?
+  createdAt                 DateTime   @default(now())
+  updatedAt                 DateTime   @updatedAt
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  terminal    Terminal?         @relation(fields: [terminalId], references: [id])
+  queueEntries QueueEntry[]
+  departures  DepartureRecord[]
+}
+
+model Terminal {
+  id              String   @id @default(cuid())
+  stationName     String   @unique
+  stationLocation String
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  drivers        Driver[]
+  administrators Administrator[]
+  queueEntries   QueueEntry[]
+  departures     DepartureRecord[]
+}
+
+model Administrator {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  terminalId  String
+  permissions String   @default("[]")
+  createdAt   DateTime @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  terminal  Terminal   @relation(fields: [terminalId], references: [id])
+  auditLogs AuditLog[]
+}
+
+model QueueEntry {
+  id              String   @id @default(cuid())
+  driverId        String
+  terminalId      String
+  queueNumber     Int
+  queuePosition   Int
+  dateQueued      DateTime @default(now())
+  timeQueued      String
+  status          String   @default("WAITING") // WAITING | DEPARTED | CANCELLED
+  cancelledReason String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  driver    Driver           @relation(fields: [driverId], references: [id])
+  terminal  Terminal         @relation(fields: [terminalId], references: [id])
+  departure DepartureRecord?
+
+  @@unique([terminalId, queueNumber])
+  @@index([terminalId, status, queuePosition])
+  @@index([driverId, status])
+}
+
+model DepartureRecord {
+  id             String   @id @default(cuid())
+  queueEntryId   String   @unique
+  driverId       String
+  terminalId     String
+  departureDate  DateTime @default(now())
+  departureTime  String
+  waitingDuration Int
+  destination    String?
+  createdAt      DateTime @default(now())
+
+  queueEntry QueueEntry @relation(fields: [queueEntryId], references: [id])
+  driver     Driver     @relation(fields: [driverId], references: [id])
+  terminal   Terminal   @relation(fields: [terminalId], references: [id])
+
+  @@index([terminalId, departureDate])
+  @@index([driverId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  name        String
+  email       String?
+  phoneNumber String
+  message     String
+  status      String   @default("UNREAD") // UNREAD | READ
+  createdAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id              String   @id @default(cuid())
+  administratorId String
+  action          String
+  entityType      String
+  entityId        String?
+  previousValue   String?
+  newValue        String?
+  reason          String?
+  createdAt       DateTime @default(now())
+
+  administrator Administrator @relation(fields: [administratorId], references: [id])
+
+  @@index([administratorId])
+  @@index([createdAt])
+}
+
+model MFASetting {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  enabled          Boolean  @default(false)
+  method           String   @default("EMAIL")
+  code             String?
+  codeExpiresAt    DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

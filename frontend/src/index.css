@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+  ::selection {
+    @apply bg-brand/20;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5d1 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    @apply bg-gray-300 rounded-full;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl border border-line shadow-card;
+  }
+  .card-pad {
+    @apply p-5 sm:p-6;
+  }
+  .label {
+    @apply block text-sm font-medium text-ink mb-1.5;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-gray-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-gray-50 disabled:text-gray-500;
+  }
+  .textarea {
+    @apply input min-h-[120px] resize-y;
+  }
+  .select {
+    @apply input appearance-none pr-9;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-white px-4 py-2.5 hover:bg-brand-dark shadow-sm focus-visible:ring-brand;
+  }
+  .btn-secondary {
+    @apply btn bg-white text-ink px-4 py-2.5 border border-line hover:bg-gray-50 focus-visible:ring-gray-300;
+  }
+  .btn-accent {
+    @apply btn bg-accent text-ink px-4 py-2.5 hover:brightness-95 shadow-sm focus-visible:ring-accent;
+  }
+  .btn-danger {
+    @apply btn bg-red-600 text-white px-4 py-2.5 hover:bg-red-700 focus-visible:ring-red-400;
+  }
+  .btn-ghost {
+    @apply btn text-muted px-3 py-2 hover:bg-gray-100 hover:text-ink;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+  .table-wrap {
+    @apply w-full overflow-x-auto;
+  }
+  .table {
+    @apply w-full text-sm border-collapse;
+  }
+  .table thead th {
+    @apply text-left text-xs font-semibold uppercase tracking-wide text-muted bg-gray-50/80 px-4 py-3 whitespace-nowrap border-b border-line;
+  }
+  .table tbody td {
+    @apply px-4 py-3 border-b border-line/70 align-middle whitespace-nowrap text-ink;
+  }
+  .table tbody tr:hover {
+    @apply bg-brand-50/50;
+  }
+  .link {
+    @apply text-brand font-semibold hover:text-brand-dark hover:underline;
+  }
+  .section-title {
+    @apply text-2xl sm:text-3xl font-bold tracking-tight text-ink;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-gray-200/80;
+  }
+}
