@@ -2,8 +2,31 @@ import axios from "axios";
 
 const TOKEN_KEY = "yy_token";
 
+function normalizeBaseUrl(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  return trimmed.replace(/\/+$/, "") || "/";
+}
+
+function resolveApiBaseUrl() {
+  const configured = normalizeBaseUrl(import.meta.env.VITE_API_URL);
+  if (configured) {
+    return configured.endsWith("/api") ? configured : `${configured.replace(/\/$/, "")}/api`;
+  }
+  if (typeof window !== "undefined" && window.location.protocol === "file:") {
+    return "http://localhost:5000/api";
+  }
+  return "/api";
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
+
+const configuredSocketUrl = normalizeBaseUrl(import.meta.env.VITE_SOCKET_URL);
+export const SOCKET_BASE_URL =
+  configuredSocketUrl || (API_BASE_URL.startsWith("/") ? "/" : API_BASE_URL.replace(/\/api$/, ""));
+
 export const api = axios.create({
-  baseURL: "/api",
+  baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -17,14 +40,19 @@ api.interceptors.response.use(
   (res) => res,
   (error) => {
     const status = error.response?.status;
+    const serverMessage =
+      error.response?.data?.message || error.response?.data?.errors?.[0]?.message;
     const message =
-      error.response?.data?.message ||
-      error.response?.data?.errors?.[0]?.message ||
-      error.message ||
-      "Something went wrong";
+      serverMessage ||
+      (status === 404 || status === 502 || status === 503 || status === 504
+        ? "Cannot reach the backend API. Start the backend on port 5000, then retry."
+        : status >= 500
+          ? "The server hit an error. Make sure the backend is running and try again."
+          : !error.response && error.request
+            ? "Cannot reach the backend API. Start the backend on port 5000, then retry."
+            : error.message || "Something went wrong");
     error.friendlyMessage = message;
     if (status === 401 && !error.config?.url?.includes("/auth/login") && !error.config?.url?.includes("/admin/login")) {
-      // Let the caller/context handle clearing the session.
       window.dispatchEvent(new CustomEvent("yy:unauthorized"));
     }
     return Promise.reject(error);

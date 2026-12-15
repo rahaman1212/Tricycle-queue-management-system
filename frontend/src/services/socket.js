@@ -1,4 +1,5 @@
 import { io } from "socket.io-client";
+import { SOCKET_BASE_URL } from "./api";
 
 let socket = null;
 
@@ -6,7 +7,7 @@ export function connectSocket(token) {
   if (!token) return null;
   if (socket && socket.connected) return socket;
   if (socket) socket.disconnect();
-  socket = io("/", {
+  socket = io(SOCKET_BASE_URL, {
     auth: { token },
     transports: ["websocket", "polling"],
     reconnection: true,

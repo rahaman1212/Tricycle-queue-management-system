@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
@@ -7,6 +9,9 @@ const morgan = require("morgan");
 const config = require("./config/env");
 const { apiLimiter } = require("./middleware/rateLimiter");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
+
+const frontendDist = path.resolve(__dirname, "..", "..", "frontend", "dist");
+const frontendIndex = path.join(frontendDist, "index.html");
 
 const authRoutes = require("./routes/authRoutes");
 const driverRoutes = require("./routes/driverRoutes");
@@ -41,6 +46,14 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/terminals", terminalRoutes);
 app.use("/api/admin", adminRoutes);
+
+if (fs.existsSync(frontendIndex)) {
+  app.use(express.static(frontendDist));
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api/") || req.path === "/api" || req.path.startsWith("/socket.io/")) return next();
+    res.sendFile(frontendIndex);
+  });
+}
 
 app.use(notFound);
 app.use(errorHandler);

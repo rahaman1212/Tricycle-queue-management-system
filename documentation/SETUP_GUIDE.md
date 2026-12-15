@@ -95,12 +95,12 @@ npm run dev
 
 Open <http://localhost:5173>.
 
-The Vite dev server proxies:
+The Vite dev server and preview server proxy:
 
 - `/api` → `http://localhost:5000`
 - `/socket.io` (WebSocket) → `http://localhost:5000`
 
-No CORS or extra configuration is required in development.
+No CORS or extra configuration is required in development. `npm run preview` is available at <http://localhost:4173> after building. If the backend uses a different port, set `API_PROXY_TARGET=http://localhost:<port>` before starting Vite.
 
 ## 6. Verification checklist
 
@@ -161,7 +161,16 @@ cd frontend
 npm run build
 ```
 
-Static assets are written to `frontend/dist`. Serve that directory with any static host (Nginx, IIS, Caddy, a Node static server, or a cloud static host).
+Static assets are written to `frontend/dist`. For a single local/production origin, the backend automatically serves this directory when it exists:
+
+```bash
+cd ../backend
+npm start
+```
+
+Open <http://localhost:5000>. Both the app and API share that origin, so no proxy or CORS setup is required. Otherwise, serve `frontend/dist` with any static host and use the reverse proxy below.
+
+If the frontend is served on a different origin without the `/api` proxy, set `VITE_API_URL` to the API base URL (including `/api`) and, if needed, `VITE_SOCKET_URL` in `frontend/.env`, then rebuild. `VITE_*` values are embedded at build time.
 
 ### Backend
 
@@ -223,7 +232,7 @@ Set `CLIENT_URL` in `backend/.env` to the public frontend URL.
 | `Cannot find module 'node:sqlite'` | Upgrade Node to 22.5+. |
 | `EADDRINUSE` on 5000/5173 | Stop the existing process or change the port (also update the Vite proxy target). |
 | Database file cannot be deleted on Windows | Stop the backend first; SQLite holds an open handle. |
-| API requests fail only in the browser | Start the frontend with `npm run dev` so the proxy applies; verify the backend health endpoint. |
+| Login/registration returns "Request failed with status code 404" | The frontend was opened without an API proxy. Use `npm run dev`/`npm run preview`, build the frontend and open <http://localhost:5000>, configure the reverse proxy below, or set `VITE_API_URL` and rebuild. Verify <http://localhost:5000/api/health>. |
 | Charts are empty | The selected period may have no activity; switch to weekly or a wider custom range. |
 | Socket updates do not arrive | Confirm the backend is running and `/socket.io` is proxied (or reverse-proxied with WebSocket upgrade headers). |
 | Login rejected after seeding | Passwords are case-sensitive: `Admin@123` and `Driver@123`. |

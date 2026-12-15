@@ -125,7 +125,7 @@ Tricycle-queue-management-system/
 │  │  ├─ App.jsx
 │  │  ├─ main.jsx
 │  │  └─ index.css
-│  ├─ vite.config.js            # /api and /socket.io proxy to :5000
+│  ├─ vite.config.js            # dev/preview /api and /socket.io proxy to :5000
 │  └─ package.json
 ├─ documentation/
 │  ├─ SETUP_GUIDE.md
@@ -180,17 +180,28 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Open <http://localhost:5173>. Vite proxies `/api` and `/socket.io` to the backend, so no CORS configuration is needed in development.
+Open <http://localhost:5173>. Vite proxies `/api` and `/socket.io` to the backend, so no CORS configuration is needed in development. `npm run preview` uses the same proxy at <http://localhost:4173>.
 
 ### Production build
+
+Single-port local/production option (the backend serves the built frontend; no proxy needed):
+
+```bash
+cd frontend && npm run build
+cd ../backend && npm start
+```
+
+Open <http://localhost:5000>. The backend serves `frontend/dist` and its API on the same origin, so login and registration work without extra configuration.
+
+Separate frontend host option:
 
 ```bash
 cd frontend
 npm run build      # outputs frontend/dist
-npm run preview    # preview the production build locally
+npm run preview    # optional local check at http://localhost:4173 with API proxy
 ```
 
-Serve `frontend/dist` behind a static host or reverse proxy and point `/api` and `/socket.io` at the backend. Set `CLIENT_URL` in `backend/.env` to the deployed frontend URL.
+When serving `frontend/dist` from another host, either reverse-proxy `/api` and `/socket.io` to the backend, or set `VITE_API_URL` (for example, `https://api.example.com/api`) and `VITE_SOCKET_URL` before building. Set `CLIENT_URL` in `backend/.env` to the deployed frontend URL. Do not open `dist/index.html` directly from the file system.
 
 ---
 
@@ -236,6 +247,18 @@ Create `backend/.env` from `backend/.env.example`.
 
 `DATABASE_URL` from the original Prisma design is retained in the example file for historical reference but is not read.
 
+### Frontend variables
+
+These belong in `frontend/.env` (or in the shell before `npm run build`; `VITE_*` values are baked into the build).
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `VITE_API_URL` | `/api` | Complete API base URL. Includes `/api` automatically if omitted. |
+| `VITE_SOCKET_URL` | Same origin | Socket.IO server URL; inferred from `VITE_API_URL` when it is absolute. |
+| `API_PROXY_TARGET` / `VITE_API_PROXY_TARGET` | `http://localhost:5000` | Backend target used by the Vite dev and preview proxies. |
+
+Rebuild the frontend after changing any `VITE_*` value.
+
 ---
 
 ## Available scripts
@@ -248,7 +271,7 @@ Create `backend/.env` from `backend/.env.example`.
 | `npm start` | Start once |
 | `npm run setup` | Alias for the seed script |
 | `npm run db:seed` | Create/seed demo data (safe to re-run; existing records are preserved) |
-| `npm test` | Placeholder for Node's test runner |
+| `npm test` | Smoke tests for registration, demo login, admin login, protected routes, and API/SPA routing |
 
 ### Frontend (`frontend/`)
 
@@ -326,7 +349,8 @@ npm run dev
 | `ExperimentalWarning: SQLite is an experimental feature` | Expected on Node 22. Harmless. Use Node 24+ to silence it. |
 | `Cannot find module 'node:sqlite'` | Node is older than 22.5. Upgrade Node. |
 | Port 5000 or 5173 already in use | Stop the previous process, or change `PORT` and the Vite `server.port` plus proxy target. |
-| Frontend cannot reach the API | Ensure the backend is running on port 5000 and start the frontend with `npm run dev` so the Vite proxy applies. |
+| Login/registration says "Request failed with status code 404" | The page was served without an API proxy. Use `npm run dev` or `npm run preview`, build the frontend and open <http://localhost:5000>, reverse-proxy `/api`, or set `VITE_API_URL` and rebuild. Verify <http://localhost:5000/api/health>. |
+| Login/registration says "Request failed with status code 500" or "Cannot reach the backend API..." | The frontend is running, but the backend is not reachable. Start the backend first (`cd backend && npm run dev`), confirm <http://localhost:5000/api/health> returns `{"status":"ok"}`, then retry. If you changed the backend port, set `API_PROXY_TARGET`/`VITE_API_URL`. |
 | Login says invalid credentials | Use the exact demo password (`Admin@123` / `Driver@123`). Station-name login is for administrators only. |
 | Database changes do not appear | Stop the server, delete `backend/data/app.db*`, re-run `npm run setup`, and restart. |
 | Queue waiting time looks wrong | The demo queue is seeded with recent join times. Reset the database if it has been running for a long time. |
