@@ -23,7 +23,7 @@ If Node is too old, install an LTS release from <https://nodejs.org>.
 ## 2. Install the backend
 
 ```bash
-cd backend
+cd frontend/backend
 npm install
 ```
 
@@ -34,7 +34,7 @@ copy .env.example .env      # Windows
 cp .env.example .env        # macOS / Linux
 ```
 
-Edit `backend/.env` and set at least a strong `JWT_SECRET`:
+Edit `frontend/backend/.env` and set at least a strong `JWT_SECRET`:
 
 ```ini
 PORT=5000
@@ -44,7 +44,7 @@ JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRES_IN=7d
 ```
 
-Optional: set `DATABASE_FILE` to store the SQLite file somewhere else. By default it is `backend/data/app.db`.
+Optional: set `DATABASE_FILE` to store the SQLite file somewhere else. By default it is `frontend/backend/data/app.db`.
 
 ## 3. Create and seed the database
 
@@ -126,8 +126,8 @@ No CORS or extra configuration is required in development. `npm run preview` is 
 The seed is idempotent: re-running it preserves existing records. To start from a clean demo state:
 
 1. Stop the backend so the SQLite file is not locked.
-2. Delete `backend/data/app.db`, `app.db-wal`, and `app.db-shm`.
-3. Run `npm run setup` in `backend/`.
+2. Delete `frontend/backend/data/app.db`, `app.db-wal`, and `app.db-shm`.
+3. Run `npm run setup` in `frontend/backend/`.
 4. Restart the backend.
 
 PowerShell:
@@ -138,7 +138,7 @@ Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue
   ForEach-Object { Stop-Process -Id $_ -Force }
 Start-Sleep -Seconds 2
 Remove-Item backend\data\app.db, backend\data\app.db-wal, backend\data\app.db-shm -Force -ErrorAction SilentlyContinue
-cd backend
+cd frontend/backend
 npm run setup
 npm run dev
 ```
@@ -164,7 +164,7 @@ npm run build
 Static assets are written to `frontend/dist`. For a single local/production origin, the backend automatically serves this directory when it exists:
 
 ```bash
-cd ../backend
+cd backend
 npm start
 ```
 
@@ -175,7 +175,7 @@ If the frontend is served on a different origin without the `/api` proxy, set `V
 ### Backend
 
 ```bash
-cd backend
+cd frontend/backend
 npm install --omit=dev
 NODE_ENV=production npm start
 ```
@@ -212,15 +212,15 @@ server {
 }
 ```
 
-Set `CLIENT_URL` in `backend/.env` to the public frontend URL.
+Set `CLIENT_URL` in `frontend/backend/.env` to the public frontend URL.
 
 ### Production checklist
 
 - [ ] Strong, unique `JWT_SECRET`
 - [ ] HTTPS termination
 - [ ] `NODE_ENV=production`
-- [ ] Regular backup of `backend/data/app.db`
-- [ ] Restrict CORS to the deployed origin (update `backend/src/app.js`)
+- [ ] Regular backup of `frontend/backend/data/app.db`
+- [ ] Restrict CORS to the deployed origin (update `frontend/backend/src/app.js`)
 - [ ] Change all demo passwords
 - [ ] Replace development MFA/reset shortcuts with a real email provider
 - [ ] Monitor disk space and API rate-limit responses

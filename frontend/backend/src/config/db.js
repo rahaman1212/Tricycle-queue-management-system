@@ -4,9 +4,8 @@ const fs = require("fs");
 const { randomUUID } = require("crypto");
 
 const dataDir = path.join(__dirname, "..", "..", "data");
-if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-
 const dbPath = process.env.DATABASE_FILE || path.join(dataDir, "app.db");
+if (!process.env.DATABASE_FILE && !fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 const db = new DatabaseSync(dbPath);
 
 db.exec("PRAGMA journal_mode = WAL;");

@@ -81,7 +81,7 @@ Built with **React + Vite + Tailwind CSS** on the frontend and **Node.js + Expre
 | Database | SQLite through the Node.js built-in `node:sqlite` driver (synchronous, WAL mode, foreign keys enabled) |
 | Tooling | npm, Vite proxy, ESLint-free minimal configuration |
 
-> **Why SQLite instead of Prisma/PostgreSQL?** The original design targeted Prisma + PostgreSQL, but Prisma's engine binaries could not be downloaded in this environment. The data layer was implemented with Node's built-in SQLite driver so the product runs with zero external database services. `backend/prisma/schema.prisma` is kept as a **reference mirror** of the physical schema; it is **not** used at runtime.
+> **Why SQLite instead of Prisma/PostgreSQL?** The original design targeted Prisma + PostgreSQL, but Prisma's engine binaries could not be downloaded in this environment. The data layer was implemented with Node's built-in SQLite driver so the product runs with zero external database services. `frontend/backend/prisma/schema.prisma` is kept as a **reference mirror** of the physical schema; it is **not** used at runtime.
 
 ---
 
@@ -89,25 +89,27 @@ Built with **React + Vite + Tailwind CSS** on the frontend and **Node.js + Expre
 
 ```
 Tricycle-queue-management-system/
-├─ backend/
-│  ├─ prisma/
-│  │  ├─ schema.prisma          # Reference schema (not used at runtime)
-│  │  └─ seed.js                # Seeds the SQLite database
-│  ├─ src/
-│  │  ├─ config/                # env + SQLite connection, schema, helpers
-│  │  ├─ controllers/           # auth, driver, queue, departure, account,
-│  │  │                         # notification, message, admin
-│  │  ├─ middleware/            # auth, validation, errors, rate limiting
-│  │  ├─ routes/                # Express routers
-│  │  ├─ services/              # queue, notification, audit, socket
-│  │  ├─ utils/                 # async handler, presenters, tokens
-│  │  ├─ validators/            # express-validator rule sets
-│  │  ├─ app.js                 # Express app
-│  │  └─ server.js              # HTTP + Socket.IO server
-│  ├─ data/                     # SQLite database (generated, git-ignored)
-│  ├─ .env.example
-│  └─ package.json
 ├─ frontend/
+│  ├─ api/
+│  │  └─ index.js               # Vercel serverless entrypoint for the Express API
+│  ├─ backend/
+│  │  ├─ prisma/
+│  │  │  ├─ schema.prisma       # Reference schema (not used at runtime)
+│  │  │  └─ seed.js             # Seeds the SQLite database
+│  │  ├─ src/
+│  │  │  ├─ config/             # env + SQLite connection, schema, helpers
+│  │  │  ├─ controllers/        # auth, driver, queue, departure, account,
+│  │  │  │                       # notification, message, admin
+│  │  │  ├─ middleware/         # auth, validation, errors, rate limiting
+│  │  │  ├─ routes/             # Express routers
+│  │  │  ├─ services/           # queue, notification, audit, socket
+│  │  │  ├─ utils/              # async handler, presenters, tokens
+│  │  │  ├─ validators/         # express-validator rule sets
+│  │  │  ├─ app.js              # Express app
+│  │  │  └─ server.js           # HTTP + Socket.IO server
+│  │  ├─ data/                  # SQLite database (generated, git-ignored)
+│  │  ├─ .env.example
+│  │  └─ package.json
 │  ├─ src/
 │  │  ├─ components/            # UI kit, layouts, logo, auth shell
 │  │  ├─ context/               # AuthContext
@@ -162,7 +164,7 @@ Run the backend and frontend in two terminals.
 ### 1. Backend
 
 ```bash
-cd backend
+cd frontend/backend
 npm install
 npm run setup      # creates backend/data/app.db and seeds demo data
 npm run dev        # http://localhost:5000 (auto-restarts on changes)
@@ -188,7 +190,7 @@ Single-port local/production option (the backend serves the built frontend; no p
 
 ```bash
 cd frontend && npm run build
-cd ../backend && npm start
+cd backend && npm start
 ```
 
 Open <http://localhost:5000>. The backend serves `frontend/dist` and its API on the same origin, so login and registration work without extra configuration.
@@ -201,7 +203,11 @@ npm run build      # outputs frontend/dist
 npm run preview    # optional local check at http://localhost:4173 with API proxy
 ```
 
-When serving `frontend/dist` from another host, either reverse-proxy `/api` and `/socket.io` to the backend, or set `VITE_API_URL` (for example, `https://api.example.com/api`) and `VITE_SOCKET_URL` before building. Set `CLIENT_URL` in `backend/.env` to the deployed frontend URL. Do not open `dist/index.html` directly from the file system.
+When serving `frontend/dist` from another host, either reverse-proxy `/api` and `/socket.io` to the backend, or set `VITE_API_URL` (for example, `https://api.example.com/api`) and `VITE_SOCKET_URL` before building. Set `CLIENT_URL` in `frontend/backend/.env` to the deployed frontend URL. Do not open `dist/index.html` directly from the file system.
+
+### Vercel deployment
+
+The Vercel project uses `frontend/` as its root directory. `frontend/api/index.cjs` exposes the Express app as a serverless function, and `frontend/vercel.json` routes `/api/*` to it while serving every other path from the SPA. The SQLite file lives at `/tmp/yellow-yellow.db` and is seeded on cold start, so the demo accounts work immediately. Because serverless functions have no shared persistent disk, records created after deployment are not durable and Socket.IO live events fall back to a 5-second `/api/realtime/version` poll. For durable data and true WebSockets, host `frontend/backend/src/server.js` on a long-running Node service and set `VITE_API_URL`/`VITE_SOCKET_URL` before building.
 
 ---
 
@@ -234,7 +240,7 @@ Super administrators must sign in with their email address; station-name login a
 
 ## Environment variables
 
-Create `backend/.env` from `backend/.env.example`.
+Create `frontend/backend/.env` from `frontend/backend/.env.example`.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -243,7 +249,7 @@ Create `backend/.env` from `backend/.env.example`.
 | `CLIENT_URL` | `http://localhost:5173` | Allowed frontend origin |
 | `JWT_SECRET` | dev fallback | Secret used to sign access and reset tokens. **Set a strong value.** |
 | `JWT_EXPIRES_IN` | `7d` | Access token lifetime |
-| `DATABASE_FILE` | `backend/data/app.db` | Optional custom SQLite file path |
+| `DATABASE_FILE` | `frontend/backend/data/app.db` | Optional custom SQLite file path |
 
 `DATABASE_URL` from the original Prisma design is retained in the example file for historical reference but is not read.
 
@@ -263,7 +269,7 @@ Rebuild the frontend after changing any `VITE_*` value.
 
 ## Available scripts
 
-### Backend (`backend/`)
+### Backend (`frontend/backend/`)
 
 | Script | Description |
 | --- | --- |
@@ -322,8 +328,8 @@ Protected routes require `Authorization: Bearer <token>`. See [documentation/API
 The seed script is idempotent: running it again keeps existing records. To return to a clean, freshly seeded demo state:
 
 1. Stop the backend (close the terminal running `npm run dev`, or stop the process listening on port 5000).
-2. Delete `backend/data/app.db` (and any `app.db-wal` / `app.db-shm` files).
-3. Run `npm run setup` inside `backend/`.
+2. Delete `frontend/backend/data/app.db` (and any `app.db-wal` / `app.db-shm` files).
+3. Run `npm run setup` inside `frontend/backend/`.
 4. Start the backend again.
 
 On PowerShell:
@@ -333,7 +339,7 @@ Get-NetTCPConnection -LocalPort 5000 -State Listen |
   Select-Object -ExpandProperty OwningProcess -Unique |
   ForEach-Object { Stop-Process -Id $_ -Force }
 Remove-Item backend\data\app.db*, backend\data\app.db-wal, backend\data\app.db-shm -Force -ErrorAction SilentlyContinue
-cd backend
+cd frontend/backend
 npm run setup
 npm run dev
 ```
@@ -350,9 +356,9 @@ npm run dev
 | `Cannot find module 'node:sqlite'` | Node is older than 22.5. Upgrade Node. |
 | Port 5000 or 5173 already in use | Stop the previous process, or change `PORT` and the Vite `server.port` plus proxy target. |
 | Login/registration says "Request failed with status code 404" | The page was served without an API proxy. Use `npm run dev` or `npm run preview`, build the frontend and open <http://localhost:5000>, reverse-proxy `/api`, or set `VITE_API_URL` and rebuild. Verify <http://localhost:5000/api/health>. |
-| Login/registration says "Request failed with status code 500" or "Cannot reach the backend API..." | The frontend is running, but the backend is not reachable. Start the backend first (`cd backend && npm run dev`), confirm <http://localhost:5000/api/health> returns `{"status":"ok"}`, then retry. If you changed the backend port, set `API_PROXY_TARGET`/`VITE_API_URL`. |
+| Login/registration says "Request failed with status code 500" or "Cannot reach the backend API..." | The frontend is running, but the backend is not reachable. Start the backend first (`cd frontend/backend && npm run dev`), confirm <http://localhost:5000/api/health> returns `{"status":"ok"}`, then retry. If you changed the backend port, set `API_PROXY_TARGET`/`VITE_API_URL`. |
 | Login says invalid credentials | Use the exact demo password (`Admin@123` / `Driver@123`). Station-name login is for administrators only. |
-| Database changes do not appear | Stop the server, delete `backend/data/app.db*`, re-run `npm run setup`, and restart. |
+| Database changes do not appear | Stop the server, delete `frontend/backend/data/app.db*`, re-run `npm run setup`, and restart. |
 | Queue waiting time looks wrong | The demo queue is seeded with recent join times. Reset the database if it has been running for a long time. |
 
 ---

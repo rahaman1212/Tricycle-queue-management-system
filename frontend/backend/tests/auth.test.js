@@ -113,7 +113,7 @@ test("unknown API routes return JSON instead of the single-page app", async () =
 });
 
 test("built frontend is served by the backend", async (context) => {
-  const frontendIndex = path.resolve(__dirname, "..", "..", "frontend", "dist", "index.html");
+  const frontendIndex = path.resolve(__dirname, "..", "..", "dist", "index.html");
   if (!fs.existsSync(frontendIndex)) {
     context.skip("frontend/dist/index.html has not been built");
     return;

@@ -7,10 +7,11 @@ const compression = require("compression");
 const morgan = require("morgan");
 
 const config = require("./config/env");
+const { get } = require("./config/db");
 const { apiLimiter } = require("./middleware/rateLimiter");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
-const frontendDist = path.resolve(__dirname, "..", "..", "frontend", "dist");
+const frontendDist = path.resolve(__dirname, "..", "..", "dist");
 const frontendIndex = path.join(frontendDist, "index.html");
 
 const authRoutes = require("./routes/authRoutes");
@@ -36,6 +37,16 @@ app.use(morgan(config.isProd ? "combined" : "dev"));
 app.get("/api/health", (req, res) => res.json({ status: "ok", time: new Date().toISOString() }));
 
 app.use("/api", apiLimiter);
+
+app.get("/api/realtime/version", (req, res) => {
+  const version = [
+    get("SELECT MAX(updatedAt) AS v FROM queue_entries")?.v,
+    get("SELECT MAX(createdAt) AS v FROM notifications")?.v,
+    get("SELECT MAX(createdAt) AS v FROM messages")?.v,
+    get("SELECT MAX(createdAt) AS v FROM departure_records")?.v,
+  ].join("|");
+  res.json({ version });
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/drivers", driverRoutes);

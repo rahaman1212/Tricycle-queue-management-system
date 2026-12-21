@@ -3,9 +3,9 @@
 The system stores all data in a single SQLite database. The schema is created automatically on backend startup and by the seed script.
 
 - **Engine:** SQLite via Node's built-in `node:sqlite` (`DatabaseSync`).
-- **File:** `backend/data/app.db` by default (override with `DATABASE_FILE`).
+- **File:** `frontend/backend/data/app.db` by default (override with `DATABASE_FILE`).
 - **Mode:** WAL journaling, foreign keys enabled, 5-second busy timeout.
-- **Reference schema:** `backend/prisma/schema.prisma` mirrors the data model for documentation and future PostgreSQL migration. It is **not used at runtime**.
+- **Reference schema:** `frontend/backend/prisma/schema.prisma` mirrors the data model for documentation and future PostgreSQL migration. It is **not used at runtime**.
 
 ## Entity relationships
 
@@ -239,8 +239,8 @@ The seed is **idempotent**: it will not duplicate terminals, users, drivers, or 
 ## Reset procedure
 
 1. Stop the backend (the database file is locked while running).
-2. Delete `backend/data/app.db`, `app.db-wal`, and `app.db-shm`.
-3. Run `npm run setup` in `backend/`.
+2. Delete `frontend/backend/data/app.db`, `app.db-wal`, and `app.db-shm`.
+3. Run `npm run setup` in `frontend/backend/`.
 4. Start the backend.
 
 The schema is recreated automatically on startup even without seeding, but seeding provides demo accounts and realistic data.
@@ -250,4 +250,4 @@ The schema is recreated automatically on startup even without seeding, but seedi
 - Back up while the backend is stopped, or copy `app.db` plus the `-wal` and `-shm` files together if running.
 - Use `PRAGMA integrity_check;` occasionally if the file has been copied around.
 - The database grows with queue and departure history. Archive old departure records if the file becomes large on a long-running deployment.
-- To migrate to PostgreSQL later, use `backend/prisma/schema.prisma` as the starting point and port the queries in `backend/src/config/db.js` and the controllers/services.
+- To migrate to PostgreSQL later, use `frontend/backend/prisma/schema.prisma` as the starting point and port the queries in `frontend/backend/src/config/db.js` and the controllers/services.
