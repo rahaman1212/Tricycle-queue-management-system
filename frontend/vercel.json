@@ -1,4 +1,4 @@
-﻿{
+{
   "functions": {
     "api/index.cjs": {
       "maxDuration": 30
