@@ -6,17 +6,16 @@
   "main": "src/server.js",
   "type": "commonjs",
   "scripts": {
-    "dev": "node --watch src/server.js",
+    "dev": "node scripts/dev.cjs",
     "start": "node src/server.js",
     "db:seed": "node prisma/seed.js",
     "setup": "node prisma/seed.js",
     "test": "node --test \"tests/*.test.js\""
   },
-  "prisma": {
-    "seed": "node prisma/seed.js"
+  "engines": {
+    "node": ">=22.5.0"
   },
   "dependencies": {
-    "@prisma/client": "^6.2.1",
     "bcryptjs": "^2.4.3",
     "compression": "^1.7.5",
     "cors": "^2.8.5",
@@ -28,8 +27,5 @@
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
     "socket.io": "^4.8.1"
-  },
-  "devDependencies": {
-    "prisma": "^6.2.1"
   }
 }

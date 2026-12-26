@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
     configure(proxy) {
       proxy.on("error", (err, req, res) => {
         const message =
-          `Cannot reach the backend API at ${target}. Start the backend with "npm run dev" in the backend folder.`;
+          `Cannot reach the backend API at ${target}. Start the backend with "npm run dev" in frontend/backend.`;
         if (res && !res.headersSent) {
           if (typeof res.writeHead === "function") {
             res.writeHead(503, { "Content-Type": "application/json" });

@@ -106,9 +106,10 @@ function createDriver({ fullName, email, phoneNumber, driverIdNumber, vehicleNum
   return { user, driver, terminal };
 }
 
-function main() {
+function main(options = {}) {
   initDb();
-  console.log("Seeding Yellow-Yellow queue management system...");
+  const log = options.silent ? () => {} : (...args) => console.log(...args);
+  log("Seeding Yellow-Yellow queue management system...");
 
   const kejetia = upsertTerminal("Kejetia Central Terminal", "Kumasi, Ashanti Region");
   const circle = upsertTerminal("Circle Odawna Terminal", "Accra, Greater Accra Region");
@@ -159,7 +160,7 @@ function main() {
 
   const queueCount = get("SELECT COUNT(*) AS c FROM queue_entries").c;
   if (queueCount === 0) {
-    console.log("Creating demo queue and departure history...");
+    log("Creating demo queue and departure history...");
     const waiting = [
       { d: kwame, terminal: kejetia },
       { d: fillerDrivers[0], terminal: kejetia },
@@ -243,10 +244,14 @@ function main() {
     });
   }
 
-  console.log("Seed complete.");
-  console.log("Super admin: superadmin@yellowyellow.com / Admin@123");
-  console.log("Kejetia admin: kejetia@yellowyellow.com / Admin@123 (or station name + password)");
-  console.log("Demo drivers: kwame@example.com / Driver@123, ama@example.com, yaw@example.com");
+  log("Seed complete.");
+  log("Super admin: superadmin@yellowyellow.com / Admin@123");
+  log("Kejetia admin: kejetia@yellowyellow.com / Admin@123 (or station name + password)");
+  log("Demo drivers: kwame@example.com / Driver@123, ama@example.com, yaw@example.com");
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = { seed: main };

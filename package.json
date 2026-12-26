@@ -1,0 +1,15 @@
+{
+  "name": "yellow-yellow-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Yellow-Yellow Digital Transport Terminal Queue Management System",
+  "scripts": {
+    "install:all": "npm --prefix frontend/backend install && npm --prefix frontend install",
+    "setup": "npm --prefix frontend/backend run setup",
+    "dev:backend": "npm --prefix frontend/backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix frontend/backend start",
+    "test": "npm --prefix frontend/backend test"
+  }
+}

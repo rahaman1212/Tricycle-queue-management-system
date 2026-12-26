@@ -5,6 +5,7 @@ let socket = null;
 
 export function connectSocket(token) {
   if (!token) return null;
+  if (import.meta.env.PROD && SOCKET_BASE_URL === "/") return null;
   if (socket && socket.connected) return socket;
   if (socket) socket.disconnect();
   socket = io(SOCKET_BASE_URL, {

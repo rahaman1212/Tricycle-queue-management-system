@@ -1,0 +1,12 @@
+{
+  "name": "yellow-yellow-backend-shim",
+  "private": true,
+  "description": "Compatibility shim - the actual backend lives in frontend/backend",
+  "scripts": {
+    "dev": "npm --prefix ../frontend/backend run dev",
+    "start": "npm --prefix ../frontend/backend start",
+    "setup": "npm --prefix ../frontend/backend run setup",
+    "db:seed": "npm --prefix ../frontend/backend run db:seed",
+    "test": "npm --prefix ../frontend/backend test"
+  }
+}

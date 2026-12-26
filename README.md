@@ -81,7 +81,7 @@ Built with **React + Vite + Tailwind CSS** on the frontend and **Node.js + Expre
 | Database | SQLite through the Node.js built-in `node:sqlite` driver (synchronous, WAL mode, foreign keys enabled) |
 | Tooling | npm, Vite proxy, ESLint-free minimal configuration |
 
-> **Why SQLite instead of Prisma/PostgreSQL?** The original design targeted Prisma + PostgreSQL, but Prisma's engine binaries could not be downloaded in this environment. The data layer was implemented with Node's built-in SQLite driver so the product runs with zero external database services. `frontend/backend/prisma/schema.prisma` is kept as a **reference mirror** of the physical schema; it is **not** used at runtime.
+> **Why SQLite instead of Prisma/PostgreSQL?** The original design targeted Prisma + PostgreSQL, but Prisma's engine binaries could not be downloaded in this environment. The data layer uses Node's built-in SQLite driver so the product runs with zero external database services and no Prisma packages to install. `frontend/backend/prisma/schema.prisma` is kept as a **reference mirror** of the physical schema; it is **not** used at runtime.
 
 ---
 
@@ -166,11 +166,10 @@ Run the backend and frontend in two terminals.
 ```bash
 cd frontend/backend
 npm install
-npm run setup      # creates backend/data/app.db and seeds demo data
-npm run dev        # http://localhost:5000 (auto-restarts on changes)
+npm run dev        # http://localhost:5000 (auto-restarts on changes; seeds demo data on first start)
 ```
 
-Or use `npm start` for a plain start without watch mode.
+`npm run setup` / `npm run db:seed` is optional for a fresh start — the server seeds the database automatically if it is empty. Or use `npm start` for a plain start without watch mode.
 
 Health check: <http://localhost:5000/api/health>
 
@@ -182,7 +181,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Open <http://localhost:5173>. Vite proxies `/api` and `/socket.io` to the backend, so no CORS configuration is needed in development. `npm run preview` uses the same proxy at <http://localhost:4173>.
+Open the URL Vite prints (normally <http://localhost:5173>). `npm run dev` in `frontend/` automatically starts the backend on port 5000 if it is not already running, so you can start either folder independently. Vite proxies `/api` and `/socket.io` to the backend, so no CORS configuration is needed in development. `npm run preview` also ensures the backend is running at <http://localhost:4173>.
 
 ### Production build
 
@@ -190,7 +189,7 @@ Single-port local/production option (the backend serves the built frontend; no p
 
 ```bash
 cd frontend && npm run build
-cd backend && npm start
+cd frontend/backend && npm start
 ```
 
 Open <http://localhost:5000>. The backend serves `frontend/dist` and its API on the same origin, so login and registration work without extra configuration.
@@ -207,7 +206,9 @@ When serving `frontend/dist` from another host, either reverse-proxy `/api` and 
 
 ### Vercel deployment
 
-The Vercel project uses `frontend/` as its root directory. `frontend/api/index.cjs` exposes the Express app as a serverless function, and `frontend/vercel.json` routes `/api/*` to it while serving every other path from the SPA. The SQLite file lives at `/tmp/yellow-yellow.db` and is seeded on cold start, so the demo accounts work immediately. Because serverless functions have no shared persistent disk, records created after deployment are not durable and Socket.IO live events fall back to a 5-second `/api/realtime/version` poll. For durable data and true WebSockets, host `frontend/backend/src/server.js` on a long-running Node service and set `VITE_API_URL`/`VITE_SOCKET_URL` before building.
+The Vercel project uses `frontend/` as its root directory and Node 22. `frontend/api/index.js` exposes the Express app as a serverless function, and `frontend/vercel.json` routes `/api/*` to it while serving every other path from the SPA. Set `JWT_SECRET` and `BLOB_READ_WRITE_TOKEN` (a Vercel Blob store) in Vercel → Settings → Environment Variables; the SQLite database is loaded from and saved back to the private blob `yellow-yellow.db` on each request, so registrations and logins persist across serverless instances. Without the blob token the API falls back to `/tmp/yellow-yellow.db` (ephemeral; demo accounts are still seeded on cold start). Socket.IO is disabled on Vercel in favour of a 5-second `/api/realtime/version` poll. For true WebSockets, host `frontend/backend/src/server.js` on a long-running Node service and set `VITE_API_URL`/`VITE_SOCKET_URL` before building.
+
+For convenience, the repository root also provides `npm run install:all`, `npm run dev:backend`, `npm run dev:frontend`, `npm run build`, `npm start`, and `npm test`.
 
 ---
 

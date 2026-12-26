@@ -46,7 +46,9 @@ JWT_EXPIRES_IN=7d
 
 Optional: set `DATABASE_FILE` to store the SQLite file somewhere else. By default it is `frontend/backend/data/app.db`.
 
-## 3. Create and seed the database
+## 3. Create and seed the database (optional on first run)
+
+The backend automatically seeds an empty database when it starts. You can also seed explicitly:
 
 ```bash
 npm run setup
@@ -164,7 +166,7 @@ npm run build
 Static assets are written to `frontend/dist`. For a single local/production origin, the backend automatically serves this directory when it exists:
 
 ```bash
-cd backend
+cd frontend/backend
 npm start
 ```
 

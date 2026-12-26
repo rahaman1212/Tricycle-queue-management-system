@@ -13,7 +13,7 @@ function resolveApiBaseUrl() {
   if (configured) {
     return configured.endsWith("/api") ? configured : `${configured.replace(/\/$/, "")}/api`;
   }
-  if (typeof window !== "undefined" && window.location.protocol === "file:") {
+  if (import.meta.env.DEV && typeof window !== "undefined" && window.location.protocol === "file:") {
     return "http://localhost:5000/api";
   }
   return "/api";
@@ -42,15 +42,16 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const serverMessage =
       error.response?.data?.message || error.response?.data?.errors?.[0]?.message;
+    const unreachable = import.meta.env.DEV
+      ? "Cannot reach the backend API at http://localhost:5000. Start it with \"npm run dev\" in frontend/backend."
+      : "Cannot reach the backend API. The server may be down or still starting; please retry.";
     const message =
       serverMessage ||
-      (status === 404 || status === 502 || status === 503 || status === 504
-        ? "Cannot reach the backend API. Start the backend on port 5000, then retry."
+      (status === 404 || status === 502 || status === 503 || status === 504 || (!error.response && error.request)
+        ? unreachable
         : status >= 500
-          ? "The server hit an error. Make sure the backend is running and try again."
-          : !error.response && error.request
-            ? "Cannot reach the backend API. Start the backend on port 5000, then retry."
-            : error.message || "Something went wrong");
+          ? "The server hit an error. Check the backend logs and try again."
+          : error.message || "Something went wrong");
     error.friendlyMessage = message;
     if (status === 401 && !error.config?.url?.includes("/auth/login") && !error.config?.url?.includes("/admin/login")) {
       window.dispatchEvent(new CustomEvent("yy:unauthorized"));

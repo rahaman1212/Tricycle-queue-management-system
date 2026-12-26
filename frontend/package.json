@@ -5,16 +5,19 @@
   "description": "Yellow-Yellow Digital Transport Terminal Queue Management System - Frontend",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.cjs",
+    "dev:frontend": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "node scripts/dev.cjs --preview"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": "22.x"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "axios": "^1.7.9",
     "bcryptjs": "^2.4.3",
+    "clsx": "^2.1.1",
     "compression": "^1.7.5",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -23,9 +26,8 @@
     "express-validator": "^7.2.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "morgan": "^1.10.0",
-    "clsx": "^2.1.1",
     "lucide-react": "^0.469.0",
+    "morgan": "^1.10.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hot-toast": "^2.4.1",

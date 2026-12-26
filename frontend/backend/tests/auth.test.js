@@ -10,7 +10,7 @@ process.env.DATABASE_FILE = path.join(tempDir, "test.db");
 process.env.JWT_SECRET = "test-secret";
 process.env.NODE_ENV = "test";
 
-require("../prisma/seed");
+require("../prisma/seed").seed();
 
 const app = require("../src/app");
 const { db } = require("../src/config/db");

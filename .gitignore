@@ -12,7 +12,8 @@ build/
 .env
 .env.local
 .env.*.local
-backend/
+/backend/*
+!/backend/package.json
 frontend/backend/.env
 
 # Database (regenerate with `npm run setup`)

@@ -13,6 +13,14 @@ function findUserByIdentifier(identifier) {
   );
 }
 
+function safeNotify(userId, title, message) {
+  try {
+    createNotification(userId, title, message);
+  } catch (err) {
+    console.error("[notification] failed:", err.message);
+  }
+}
+
 async function register(req, res) {
   const { fullName, phoneNumber, email, driverIdNumber, password } = req.body;
   const normalizedPhone = String(phoneNumber).trim();
@@ -73,12 +81,15 @@ async function register(req, res) {
 async function login(req, res) {
   const { identifier, password } = req.body;
   const user = findUserByIdentifier(String(identifier).trim());
-  if (!user || !user.isActive) {
-    return res.status(401).json({ message: "Invalid login details." });
+  if (!user) {
+    return res.status(401).json({ message: "No account found with that email or phone number. Check your details or create an account." });
+  }
+  if (!user.isActive) {
+    return res.status(403).json({ message: "Your account is not approved yet. Please contact the terminal administrator." });
   }
   const matches = await bcrypt.compare(password, user.passwordHash);
   if (!matches) {
-    return res.status(401).json({ message: "Invalid login details." });
+    return res.status(401).json({ message: "Incorrect password. Please try again." });
   }
   if (user.role !== "DRIVER") {
     return res.status(403).json({ message: "This is a driver login. Administrators must use the administrator login page." });
@@ -94,7 +105,7 @@ async function login(req, res) {
       nowIso(),
       user.id
     );
-    createNotification(
+    safeNotify(
       user.id,
       "Your verification code",
       `Your Yellow-Yellow login verification code is ${code}. It expires in 10 minutes.`
@@ -108,7 +119,7 @@ async function login(req, res) {
     });
   }
 
-  createNotification(user.id, "New login", "You signed in to your Yellow-Yellow account successfully.");
+  safeNotify(user.id, "New login", "You signed in to your Yellow-Yellow account successfully.");
   const token = signToken(user);
   return res.json({ token, ...authPayload(user) });
 }
@@ -134,7 +145,7 @@ async function verifyMfa(req, res) {
     return res.status(401).json({ message: "Verification code has expired. Please log in again." });
   }
   run("UPDATE mfa_settings SET code = NULL, codeExpiresAt = NULL, updatedAt = ? WHERE userId = ?", nowIso(), user.id);
-  createNotification(user.id, "New login", "Multi-factor authentication succeeded. You are now signed in.");
+  safeNotify(user.id, "New login", "Multi-factor authentication succeeded. You are now signed in.");
   const token = signToken(user);
   return res.json({ token, ...authPayload(user) });
 }
@@ -157,14 +168,20 @@ async function adminLogin(req, res) {
     }
   }
 
+  if (candidates.length === 0) {
+    return res.status(401).json({ message: "No administrator account found for that email or station name." });
+  }
   for (const user of candidates) {
     const matches = await bcrypt.compare(password, user.passwordHash);
-    if (matches && user.isActive) {
-      const token = signToken(user);
-      return res.json({ token, ...authPayload(user) });
+    if (matches) {
+      if (user.isActive) {
+        const token = signToken(user);
+        return res.json({ token, ...authPayload(user) });
+      }
+      return res.status(403).json({ message: "This administrator account is disabled. Contact the super administrator." });
     }
   }
-  return res.status(401).json({ message: "Invalid administrator credentials." });
+  return res.status(401).json({ message: "Incorrect administrator password. Please try again." });
 }
 
 async function forgotPassword(req, res) {

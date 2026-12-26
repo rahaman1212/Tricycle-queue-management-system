@@ -7,7 +7,7 @@ const compression = require("compression");
 const morgan = require("morgan");
 
 const config = require("./config/env");
-const { get } = require("./config/db");
+const { get, initDb } = require("./config/db");
 const { apiLimiter } = require("./middleware/rateLimiter");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
@@ -26,6 +26,8 @@ const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 
+initDb();
+
 app.set("trust proxy", 1);
 app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors({ origin: true, credentials: true }));
@@ -34,7 +36,14 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan(config.isProd ? "combined" : "dev"));
 
-app.get("/api/health", (req, res) => res.json({ status: "ok", time: new Date().toISOString() }));
+app.get("/api/health", (req, res) =>
+  res.json({
+    status: "ok",
+    time: new Date().toISOString(),
+    storage: process.env.BLOB_READ_WRITE_TOKEN ? "vercel-blob" : process.env.DATABASE_FILE ? "custom-file" : "local-file",
+    users: get("SELECT COUNT(*) AS c FROM users").c,
+  })
+);
 
 app.use("/api", apiLimiter);
 
