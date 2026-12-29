@@ -7,7 +7,7 @@ const compression = require("compression");
 const morgan = require("morgan");
 
 const config = require("./config/env");
-const { get, initDb, db, dbPath } = require("./config/db");
+const { get, initDb } = require("./config/db");
 const { apiLimiter } = require("./middleware/rateLimiter");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
@@ -42,20 +42,6 @@ app.get("/api/health", (req, res) =>
     time: new Date().toISOString(),
     storage: process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID ? "vercel-blob" : process.env.DATABASE_FILE ? "custom-file" : "local-file",
     users: get("SELECT COUNT(*) AS c FROM users").c,
-    debug: {
-      dbPath,
-      dbMode: fs.existsSync(dbPath) ? (fs.statSync(dbPath).mode & 0o777).toString(8) : "missing",
-      queryOnly: db.prepare("PRAGMA query_only").all(),
-      journalMode: db.prepare("PRAGMA journal_mode").all(),
-      tmpWrite: (() => {
-        try {
-          fs.writeFileSync("/tmp/.yy-probe", "ok");
-          return "ok";
-        } catch (e) {
-          return e.message;
-        }
-      })(),
-    },
   })
 );
 
