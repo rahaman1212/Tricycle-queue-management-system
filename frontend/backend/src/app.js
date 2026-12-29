@@ -40,7 +40,7 @@ app.get("/api/health", (req, res) =>
   res.json({
     status: "ok",
     time: new Date().toISOString(),
-    storage: process.env.BLOB_READ_WRITE_TOKEN ? "vercel-blob" : process.env.DATABASE_FILE ? "custom-file" : "local-file",
+    storage: process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID ? "vercel-blob" : process.env.DATABASE_FILE ? "custom-file" : "local-file",
     users: get("SELECT COUNT(*) AS c FROM users").c,
   })
 );
