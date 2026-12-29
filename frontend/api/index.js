@@ -24,7 +24,6 @@ async function loadBlob() {
   const buffer = Buffer.from(await new Response(blob.stream).arrayBuffer());
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   fs.writeFileSync(dbPath, buffer);
-  console.log("[blob] loaded", buffer.length, "bytes to", dbPath);
 }
 
 async function saveBlob() {
@@ -35,14 +34,12 @@ async function saveBlob() {
   } catch (_) {
     /* checkpoint is best-effort */
   }
-  const contents = fs.readFileSync(dbPath);
-  const result = await put(BLOB_PATH, contents, blobOptions({
+  await put(BLOB_PATH, fs.readFileSync(dbPath), blobOptions({
     access: "private",
     allowOverwrite: true,
     contentType: "application/octet-stream",
     cacheControlMaxAge: 60,
   }));
-  console.log("[blob] saved", contents.length, "bytes", result && result.url);
 }
 
 function getApp() {
@@ -61,7 +58,6 @@ module.exports = (req, res) => {
       loaded = true;
     }
     require("../backend/prisma/seed").seed({ silent: true });
-    console.log("[seed] users", require("../backend/src/config/db").get("SELECT COUNT(*) AS c FROM users").c, "dbPath", require("../backend/src/config/db").dbPath);
     await new Promise((resolve, reject) => {
       res.once("finish", resolve);
       res.once("close", resolve);
